@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendance Manager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#667085;--bd:#e3e6ee;--pr:#3b5bdb;--prt:#fff;--ok:#12b76a;--okb:#e6f7ef;--no:#e5484d;--nob:#fdecec;--wa:#b54708;--wab:#fff4e0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11141b;--card:#1a1f2a;--tx:#eef0f5;--mu:#98a2b3;--bd:#2b3240;--pr:#6c8cff;--prt:#0b0f1a;--okb:#0f2a1f;--nob:#32171a;--wab:#33250e;--wa:#f5b04c}}
+:root[data-theme="dark"]{--bg:#11141b;--card:#1a1f2a;--tx:#eef0f5;--mu:#98a2b3;--bd:#2b3240;--pr:#6c8cff;--prt:#0b0f1a;--okb:#0f2a1f;--nob:#32171a;--wab:#33250e;--wa:#f5b04c}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:20px 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+.mu{color:var(--mu);font-size:13px}
+input,textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;margin:4px 0 10px}
+label{font-size:13px;color:var(--mu)}
+button{font:inherit;border:0;border-radius:10px;padding:11px 16px;cursor:pointer;background:var(--pr);color:var(--prt);font-weight:600}
+button.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>button{flex:1}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;background:var(--card);color:var(--tx);border:1px solid var(--bd)}.tabs button.on{background:var(--pr);color:var(--prt);border-color:var(--pr)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;text-align:center}.stat b{display:block;font-size:26px}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.b-ok{background:var(--okb);color:var(--ok)}.b-no{background:var(--nob);color:var(--no)}.b-wa{background:var(--wab);color:var(--wa)}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--bd)}.li:last-child{border:0}
+.names{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.empty{color:var(--mu);padding:8px 0}
+.big{font-size:20px;font-weight:700}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div id="msg" class="card hide"></div>
+
+<!-- LOGIN -->
+<div id="login" class="hide">
+  <div class="top"><h1>Attendance Manager</h1></div>
+  <div class="tabs"><button id="tS" class="on">Student</button><button id="tA">Admin</button></div>
+  <div class="card" id="fS">
+    <label>Full name</label><input id="sn" autocomplete="name" placeholder="e.g. Kathir">
+    <label>Roll / register number</label><input id="sr" placeholder="e.g. 21CS001">
+    <button id="goS" style="width:100%">Log in</button>
+    <div class="mu" style="margin-top:8px">First login registers you automatically.</div>
+  </div>
+  <div class="card hide" id="fA">
+    <label>Admin PIN</label><input id="pin" type="password" inputmode="numeric" placeholder="Enter PIN">
+    <button id="goA" style="width:100%">Open admin page</button>
+    <div class="mu" id="pe" style="margin-top:8px">Default PIN: 1234 (change ADMIN_PIN in the code).</div>
+  </div>
+</div>
+
+<!-- STUDENT -->
+<div id="student" class="hide">
+  <div class="top"><div><h1 id="hello"></h1><div class="mu" id="sd"></div></div><button class="sec" data-out>Log out</button></div>
+  <div class="card">
+    <div class="mu">Today's attendance</div>
+    <div class="big" id="st">—</div>
+    <div class="mu" id="stt"></div>
+    <div class="row" style="margin-top:12px"><button id="ci">Check in</button><button id="co" class="sec">Check out</button></div>
+  </div>
+  <h2>My tasks</h2><div class="card" id="mt"></div>
+  <h2>My attendance history</h2><div class="card" id="mh"></div>
+</div>
+
+<!-- ADMIN -->
+<div id="admin" class="hide">
+  <div class="top"><h1>Admin</h1><button class="sec" data-out>Log out</button></div>
+  <div class="tabs"><button id="aT1" class="on">Attendance</button><button id="aT2">Tasks</button></div>
+  <div id="p1">
+    <label>Date</label><input type="date" id="ad">
+    <div class="stats"><div class="stat"><b id="nT">0</b><span class="mu">Registered</span></div><div class="stat"><b id="nP" style="color:var(--ok)">0</b><span class="mu">Present</span></div><div class="stat"><b id="nA" style="color:var(--no)">0</b><span class="mu">Absent</span></div></div>
+    <h2>Present</h2><div class="card" id="lP"></div>
+    <h2>Absent</h2><div class="card" id="lA"></div>
+  </div>
+  <div id="p2" class="hide">
+    <div class="card">
+      <label>Task title</label><input id="tt" placeholder="e.g. Complete Java lab record">
+      <label>Description</label><textarea id="td" rows="2"></textarea>
+      <label>Due date</label><input type="date" id="tdue">
+      <button id="post" style="width:100%">Post task</button>
+    </div>
+    <div id="tl"></div>
+  </div>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// PASTE YOUR FIREBASE CONFIG HERE (Firebase console > Project settings > Your apps > Web app)
+const firebaseConfig={
+  apiKey:"AIzaSyBf1nL6jSbBOz9pkBVrODUcdwY8H5kUFDw",
+  authDomain:"attendance--app-b852e.firebaseapp.com",
+  projectId:"attendance--app-b852e",
+  storageBucket:"attendance--app-b852e.firebasestorage.app",
+  messagingSenderId:"634100766273",
+  appId:"1:634100766273:web:da9f82259eac2a1e3d58c0"
+};
+const ADMIN_PIN="1234";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const dstr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>dstr(new Date());
+const tm=t=>t?new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"—";
+const key=s=>String(s).trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+let db=null,sess=null,tab=1;
+const D={students:[],att:[],tasks:[],subs:[]};
+
+function save(){try{localStorage.setItem("att_sess",JSON.stringify(sess))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem("att_sess"))}catch(e){return null}}
+function show(id){["login","student","admin"].forEach(x=>$(x).classList.toggle("hide",x!==id))}
+function note(t){const m=$("msg");m.textContent=t;m.classList.toggle("hide",!t)}
+
+function route(){
+  if(!sess)return show("login");
+  if(sess.role==="admin"){show("admin");renderAdmin()}else{show("student");renderStudent()}
+}
+
+/* ---------- login ---------- */
+$("tS").onclick=()=>{$("tS").classList.add("on");$("tA").classList.remove("on");$("fS").classList.remove("hide");$("fA").classList.add("hide")};
+$("tA").onclick=()=>{$("tA").classList.add("on");$("tS").classList.remove("on");$("fA").classList.remove("hide");$("fS").classList.add("hide")};
+$("goS").onclick=async()=>{
+  const name=$("sn").value.trim(),roll=key($("sr").value);
+  if(!name||!roll)return note("Enter your name and roll number.");
+  if(!db)return note("Storage not ready yet. Please wait a moment.");
+  note("");
+  try{
+    const ex=D.students.find(s=>s.roll===roll);
+    if(!ex)await db.doc("students/"+roll).set({roll,name,joined:Date.now()});
+    sess={role:"student",roll,name:ex?ex.name:name};save();route();
+  }catch(e){note("Could not log in: "+(e.message||e))}
+};
+$("goA").onclick=()=>{
+  if($("pin").value===ADMIN_PIN){sess={role:"admin"};save();note("");route()}else{$("pe").textContent="Wrong PIN."}
+};
+document.querySelectorAll("[data-out]").forEach(b=>b.onclick=()=>{sess=null;try{localStorage.removeItem("att_sess")}catch(e){}route()});
+
+/* ---------- student ---------- */
+const attId=(d,r)=>d+"_"+r;
+function myToday(){return D.att.find(a=>a.date===today()&&a.roll===sess.roll)}
+$("ci").onclick=async()=>{
+  if(myToday())return;
+  try{await db.doc("attendance/"+attId(today(),sess.roll)).set({date:today(),roll:sess.roll,name:sess.name,checkIn:Date.now(),checkOut:null})}catch(e){note("Check-in failed: "+(e.message||e))}
+};
+$("co").onclick=async()=>{
+  const a=myToday();if(!a||a.checkOut)return;
+  try{await db.doc("attendance/"+attId(a.date,a.roll)).set({...a,checkOut:Date.now()})}catch(e){note("Check-out failed: "+(e.message||e))}
+};
+async function complete(taskId){
+  try{await db.doc("submissions/"+taskId+"_"+sess.roll).set({taskId,roll:sess.roll,name:sess.name,at:Date.now()})}catch(e){note("Could not post: "+(e.message||e))}
+}
+function renderStudent(){
+  if(!sess||sess.role!=="student")return;
+  $("hello").textContent="Hi, "+sess.name;
+  $("sd").textContent=sess.roll+" · "+new Date().toLocaleDateString([],{weekday:"long",day:"numeric",month:"short"});
+  const a=myToday();
+  $("st").innerHTML=!a?'<span class="badge b-no">Not checked in</span>':a.checkOut?'<span class="badge b-wa">Checked out</span>':'<span class="badge b-ok">Checked in</span>';
+  $("stt").textContent=a?("In: "+tm(a.checkIn)+"   Out: "+tm(a.checkOut)):"";
+  $("ci").disabled=!!a;$("co").disabled=!a||!!a.checkOut;
+  const ts=[...D.tasks].sort((x,y)=>y.createdAt-x.createdAt);
+  $("mt").innerHTML=ts.length?ts.map(t=>{
+    const done=D.subs.find(s=>s.taskId===t.id&&s.roll===sess.roll);
+    return '<div class="li"><div><b>'+esc(t.title)+'</b>'+(t.desc?'<div class="mu">'+esc(t.desc)+'</div>':'')+(t.due?'<div class="mu">Due '+esc(t.due)+'</div>':'')+'</div><div>'+
+      (done?'<span class="badge b-ok">Completed</span>':'<button data-t="'+esc(t.id)+'">Mark completed</button>')+'</div></div>'}).join(""):'<div class="empty">No tasks posted yet.</div>';
+  $("mt").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>complete(b.dataset.t));
+  const mine=D.att.filter(x=>x.roll===sess.roll).sort((x,y)=>y.date.localeCompare(x.date)).slice(0,10);
+  $("mh").innerHTML=mine.length?mine.map(x=>'<div class="li"><span>'+esc(x.date)+'</span><span class="mu">In '+tm(x.checkIn)+' · Out '+tm(x.checkOut)+'</span></div>').join(""):'<div class="empty">No records yet.</div>';
+}
+
+/* ---------- admin ---------- */
+$("aT1").onclick=()=>setTab(1);$("aT2").onclick=()=>setTab(2);
+function setTab(n){tab=n;$("aT1").classList.toggle("on",n===1);$("aT2").classList.toggle("on",n===2);$("p1").classList.toggle("hide",n!==1);$("p2").classList.toggle("hide",n!==2)}
+$("ad").value=today();$("ad").onchange=()=>renderAdmin();
+$("post").onclick=async()=>{
+  const title=$("tt").value.trim();if(!title)return note("Enter a task title.");
+  const id="t"+Date.now();
+  try{await db.doc("tasks/"+id).set({id,title,desc:$("td").value.trim(),due:$("tdue").value,createdAt:Date.now()});$("tt").value="";$("td").value="";$("tdue").value="";note("")}catch(e){note("Could not post task: "+(e.message||e))}
+};
+const chips=(arr,cls)=>arr.length?'<div class="names">'+arr.map(n=>'<span class="badge '+cls+'">'+esc(n)+'</span>').join("")+'</div>':'<div class="empty">None</div>';
+function renderAdmin(){
+  if(!sess||sess.role!=="admin")return;
+  const d=$("ad").value||today();
+  const rec=D.att.filter(a=>a.date===d);
+  const pr=new Set(rec.map(a=>a.roll));
+  const absent=D.students.filter(s=>!pr.has(s.roll)).sort((a,b)=>a.name.localeCompare(b.name));
+  $("nT").textContent=D.students.length;$("nP").textContent=rec.length;$("nA").textContent=absent.length;
+  $("lP").innerHTML=rec.length?rec.sort((a,b)=>a.checkIn-b.checkIn).map(a=>'<div class="li"><span><b>'+esc(a.name)+'</b> <span class="mu">'+esc(a.roll)+'</span></span><span class="mu">In '+tm(a.checkIn)+' · Out '+tm(a.checkOut)+'</span></div>').join(""):'<div class="empty">No one has checked in.</div>';
+  $("lA").innerHTML=absent.length?absent.map(s=>'<div class="li"><span><b>'+esc(s.name)+'</b> <span class="mu">'+esc(s.roll)+'</span></span><span class="badge b-no">Absent</span></div>').join(""):'<div class="empty">Everyone is present.</div>';
+  const ts=[...D.tasks].sort((x,y)=>y.createdAt-x.createdAt);
+  $("tl").innerHTML=ts.length?ts.map(t=>{
+    const done=D.subs.filter(s=>s.taskId===t.id);const dr=new Set(done.map(s=>s.roll));
+    const pend=D.students.filter(s=>!dr.has(s.roll)).map(s=>s.name);
+    return '<div class="card"><b>'+esc(t.title)+'</b>'+(t.desc?'<div class="mu">'+esc(t.desc)+'</div>':'')+(t.due?'<div class="mu">Due '+esc(t.due)+'</div>':'')+
+    '<div style="margin-top:8px"><span class="badge b-ok">Completed '+done.length+'</span></div>'+chips(done.map(s=>s.name),"b-ok")+
+    '<div style="margin-top:8px"><span class="badge b-no">Pending '+pend.length+'</span></div>'+chips(pend,"b-no")+'</div>'}).join(""):'<div class="empty">No tasks posted yet.</div>';
+}
+
+/* ---------- data ---------- */
+function sub(name,k){db.collection(name).onSnapshot(s=>{D[k]=s.docs.map(x=>x.data());if(sess){sess.role==="admin"?renderAdmin():renderStudent()}},e=>note("Sync error: "+(e.message||e)))}
+sess=load();route();
+let ready=false;
+setTimeout(()=>{if(!ready)note("Still connecting to storage…")},10000);
+(async()=>{
+  try{firebase.initializeApp(firebaseConfig);db=firebase.firestore()}catch(e){db=null}
+  if(!db){note("Firebase is not set up. Paste your Firebase config in index.html.");return}
+  ready=true;note("");
+  sub("students","students");sub("attendance","att");sub("tasks","tasks");sub("submissions","subs");
+})();
+</script>
+</body>
+</html>
